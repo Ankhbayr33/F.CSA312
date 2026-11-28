@@ -1,0 +1,204 @@
+\chapter{Системийн зохиомж}
+\label{chapter3}
+Энэ бүлэгт шинжилгээний үр дүнг хэрэгжүүлэх түвшинд буулгаж, өгөгдлийн сангийн бүтэц, сонгосон технологийн (Flutter, NestJS, PostgreSQL) давхаргуудад тохирсон класс болон дарааллын диаграм, гол объектуудын төлөв, дэлгэцийн болон тайлангийн загварыг тодорхойлов.
+
+%===============================================================================
+\section{Өгөгдлийн ерөнхий схем}
+\label{sec:er}
+Системд хадгалагдах өгөгдлийг 31 хүснэгт бүхий өгөгдлийн ерөнхий схемээр илэрхийлэв (Зураг~\ref{fig:er}). Хүснэгт бүр анхдагч түлхүүртэй (PK) ба хүснэгт хоорондын холбоог гадаад түлхүүрээр (FK) хэрэгжүүлнэ. Схемийг PostgreSQL өгөгдлийн санд Prisma-ийн шилжүүлгээр (migration) үүсгэнэ.
+
+{\small
+\begin{longtable}{|p{4cm}|p{10cm}|c|}
+    \caption{Өгөгдлийн хүснэгтүүдийн бүлэглэл}\label{tab:er_groups}\\
+    \hline
+    \bfseries Бүлэг & \bfseries Хүснэгтүүд & \bfseries Тоо \\ \hline
+    \endfirsthead
+    \hline
+    \bfseries Бүлэг & \bfseries Хүснэгтүүд & \bfseries Тоо \\ \hline
+    \endhead
+    Хэрэглэгч ба харилцаа & User, Profile, ExternalAccount, LearningGoal, Streak, VerificationCode, Notification, NotificationSetting, SupportRequest, FAQ & 10 \\ \hline
+    Суралцах & Course, UserCourse, Lesson, Exercise, Answer, PlacementTest, SpeechResult, Progress, RepeatAttempt, OfflineLesson & 10 \\ \hline
+    Тэмцээн, төлбөр, AI дуудлага & League, LeagueParticipant, Reward, Plan, Subscription, Payment, AICall & 7 \\ \hline
+    Удирдлага & Admin, SystemSetting, SystemLog, Backup & 4 \\ \hline
+\end{longtable}
+}
+
+Олон-олон (M:N) холбоог дунд хүснэгтээр шийдсэн: нэг хэрэглэгч олон курс үзэж, нэг курсыг олон хэрэглэгч үзэх тул UserCourse; нэг хэрэглэгч олон долоо хоногийн тэмцээнд, нэг тэмцээнд олон хэрэглэгч оролцох тул LeagueParticipant хүснэгтийг ашиглав. Логик утгатай баганууд (isActive, isLocked, isCorrect, isRead) нь boolean төрөлтэй.
+
+\begin{landscape}
+\begin{figure}[p]
+    \centering
+    \includegraphics[width=\linewidth,height=0.82\textheight,keepaspectratio]{figures/design/er_schema.png}
+    \caption{Duolingo системийн өгөгдлийн ерөнхий схем}
+    \label{fig:er}
+\end{figure}
+\end{landscape}
+
+%===============================================================================
+\section{Зохиомжийн шатны класс диаграм}
+\label{sec:design_class}
+Шинжилгээний классуудыг сонгосон технологийн давхаргад буулгав. Шинжилгээний Boundary класс нь Flutter-ийн дэлгэц (Screen, widget), Control класс нь гар утсанд Bloc болон серверт Controller, Service класс, Entity класс нь Prisma-ийн өгөгдлийн загвар болж хувирна. Гадаад систем, төхөөрөмжийн интерфейсийг хийсвэр интерфейс болон түүнийг хэрэгжүүлэх классаар (realization) зохиомжлов. Зохиомжийн шатанд атрибут, параметр, буцаах утгын төрлийг бүрэн бичив (Хүснэгт~\ref{tab:analysis_to_design}).
+
+{\small
+\begin{longtable}{|p{3.6cm}|p{5.4cm}|p{6.4cm}|}
+    \caption{Шинжилгээний классаас зохиомжийн класс руу буулгасан байдал}\label{tab:analysis_to_design}\\
+    \hline
+    \bfseries Шинжилгээний класс & \bfseries Гар утас (Flutter) & \bfseries Сервер (NestJS) \\ \hline
+    \endfirsthead
+    \hline
+    \bfseries Шинжилгээний класс & \bfseries Гар утас (Flutter) & \bfseries Сервер (NestJS) \\ \hline
+    \endhead
+    LessonForm (boundary) & LessonScreen (widget) & -- \\ \hline
+    Lesson, Exercise, Answer (control) & LessonBloc, LessonRepository & LessonController, ProgressService \\ \hline
+    Exercise ба дэд классууд & Exercise (хийсвэр загвар), ChoiceExercise г.м. & Exercise хүснэгт (type баганатай) \\ \hline
+    Payment (control) & PaymentBloc & PaymentController, PaymentService \\ \hline
+    PaymentGatewayInterface & -- & PaymentGateway (интерфейс), QPayGateway, CardGateway \\ \hline
+    Push-, EmailServiceInterface & -- & NotificationSender (интерфейс), FcmSender, EmailSender \\ \hline
+    LocalStorageInterface & LocalDatabase (SQLite) & -- \\ \hline
+    NetworkStatusInterface & NetworkInfo & -- \\ \hline
+    SyncServerInterface & ApiClient & REST API \\ \hline
+    …Data (entity) & Lesson, Answer (загвар) & User, Progress, Payment (Prisma загвар) \\ \hline
+\end{longtable}
+}
+
+Серверийн хэсэг нь Controller $\rightarrow$ Service $\rightarrow$ Repository (PrismaService, RedisCache) гэсэн давхаргат бүтэцтэй (Зураг~\ref{fig:dc1}). Controller нь зөвхөн HTTP хүсэлтийг хүлээн авч Service-ийг дуудах ба бизнесийн логик Service-д, өгөгдөлд хандах үйлдэл Repository-д төвлөрнө. PaymentService нь хийсвэр PaymentGateway интерфейстэй ажилладаг тул шинэ төлбөрийн хэрэгсэл нэмэхэд зөвхөн шинэ хэрэгжүүлэлтийн класс нэмэхэд хангалттай.
+
+\begin{landscape}
+\begin{figure}[p]
+    \centering
+    \includegraphics[width=\linewidth,height=0.82\textheight,keepaspectratio]{figures/design/dc1.png}
+    \caption{Серверийн хэсгийн зохиомжийн класс диаграм}
+    \label{fig:dc1}
+\end{figure}
+\end{landscape}
+
+Гар утасны аппликейшн нь BLoC (Business Logic Component) загварыг баримтална (Зураг~\ref{fig:dc2}). Дэлгэц (LessonScreen) нь зөвхөн үзэгдэх хэсгийг зурж, хэрэглэгчийн үйлдлийг үйл явдал (event) болгон LessonBloc руу дамжуулна. LessonRepository нь сүлжээ байгаа эсэхээс хамаарч ApiClient эсвэл LocalDatabase-ээс өгөгдлийг авна. Дасгалын төрлүүд хийсвэр Exercise классаас удамшиж, \texttt{buildView()} болон \texttt{check()} аргыг дарж хэрэгжүүлнэ.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{figures/design/dc2.png}
+    \caption{Гар утасны аппликейшний зохиомжийн класс диаграм}
+    \label{fig:dc2}
+\end{figure}
+
+%===============================================================================
+\section{Зохиомжийн шатны дарааллын диаграм}
+\label{sec:design_seq}
+Зохиомжийн шатны дарааллын диаграмд шинжилгээний дарааллын диаграмын Boundary, Control, Entity классыг бодит хэрэгжүүлэлтийн классаар сольж, сүлжээний хүсэлт (HTTP), өгөгдлийн сангийн гүйлгээ, түр хадгалалт зэрэг техникийн алхмыг нэмж харуулав. Гурван гол урсгалыг Зураг~\ref{fig:dsd1}--\ref{fig:dsd3}-д үзүүлэв.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{figures/sequence/dsd1.png}
+    \caption{Нэвтрэх (JWT) урсгалын зохиомжийн дарааллын диаграм}
+    \label{fig:dsd1}
+\end{figure}
+Нэвтрэх хүсэлт ирэхэд AuthService нь Redis-ээс буруу оролдлогын тоог шалгаж, 5 ба түүнээс дээш бол (\texttt{opt}) түгжигдсэн хугацааг буцаана. Нууц үгийг bcrypt хэшээр харьцуулж, зөв бол (\texttt{alt}) оролдлогын тоолуурыг устгаад JWT токен олгоно. Энэ нь функцийн бус шаардлагын аюулгүй байдлын шаардлагыг хангана.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{figures/sequence/dsd2.png}
+    \caption{Хариу шалгах ба явц хадгалах урсгалын зохиомжийн дарааллын диаграм}
+    \label{fig:dsd2}
+\end{figure}
+Дасгал бүрийн хариуг серверт илгээж шалгуулна (\texttt{loop}). Хичээл дуусахад явц, XP, амжилтын дарааллыг нэг өгөгдлийн сангийн гүйлгээнд (\texttt{\$transaction}) шинэчилж, лигийн оноог Redis-ийн эрэмбэлэгдсэн олонлогт нэмнэ.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{figures/sequence/dsd3.png}
+    \caption{QPay-ээр төлбөр төлөх урсгалын зохиомжийн дарааллын диаграм}
+    \label{fig:dsd3}
+\end{figure}
+Төлбөрийн бичлэгийг PENDING төлөвтэй үүсгэж, QPay-ээс нэхэмжлэх (QR код, холбоос) авна. Аппликейшн төлбөрийн төлөвийг 5 минутын турш давтан шалгаж (\texttt{loop}), төлөгдсөн бол (\texttt{alt}) төлбөр, эрх, хэрэглэгчийн мэдээллийг нэг гүйлгээнд шинэчилж түлхэх мэдэгдэл илгээнэ. Хугацаа дууссан бол төлөвийг EXPIRED болгоно.
+
+%===============================================================================
+\section{Төлөвийн диаграм}
+\label{sec:state}
+Амьдралын хугацаандаа олон төлөвт шилждэг объектуудын төлөв, шилжилтийг төлөвийн диаграмаар тодорхойлов. Шилжилт бүрийг «үйл явдал [хяналтын нөхцөл] / үйлдэл» хэлбэрээр тэмдэглэв.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{figures/state/std1.png}
+    \caption{Эрхийн (Subscription) төлөвийн диаграм}
+    \label{fig:std1}
+\end{figure}
+Хэрэглэгч анх «Үнэгүй» төлөвтэй. Эрхээ ахиулахад нэхэмжлэх үүсч «Төлбөр хүлээгдэж буй» төлөвт шилжинэ. Төлбөр амжилттай бол «Идэвхтэй», дуусах огноо өнгөрөхөд «Хугацаа дууссан» болж, 7 хоногийн дотор сунгахгүй бол үнэгүй эрх рүү буцна.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{figures/state/std2.png}
+    \caption{Төлбөрийн (Payment) төлөвийн диаграм}
+    \label{fig:std2}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{figures/state/std3.png}
+    \caption{Хичээлийн (Lesson) төлөвийн диаграм}
+    \label{fig:std3}
+\end{figure}
+Хичээл өмнөх хичээл дуустал «Түгжээтэй» байна. Нээгдсэн хичээлийг эхлүүлэхэд «Хийгдэж буй», бүх дасгалыг дуусгахад «Дууссан» төлөвт шилжинэ. Дууссан хичээлийг давтан хийх боломжтой.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{figures/state/std4.png}
+    \caption{Амжилтын дарааллын (Streak) төлөвийн диаграм}
+    \label{fig:std4}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{figures/state/std5.png}
+    \caption{Хэрэглэгчийн бүртгэлийн төлөвийн диаграм}
+    \label{fig:std5}
+\end{figure}
+Бүртгүүлсэн хэрэглэгч баталгаажуулах код оруулах хүртэл «Баталгаажаагүй» байна. Нууц үгийг 5 удаа буруу оруулбал 15 минут түр түгжигдэнэ. Администратор бүртгэлийг түдгэлзүүлж, сэргээх боломжтой.
+
+%===============================================================================
+\section{Дэлгэцийн зохиомж}
+\label{sec:screens}
+\input{Chapter/parts/c3_35_prototype}
+
+%===============================================================================
+\section{Тайлан, статистик үзүүлэлтийн загвар}
+\label{sec:reports}
+Систем нь хэрэглэгч, админ болон удирдлагад зориулсан гурван төрлийн тайлан гаргана. Тайлангийн үзүүлэлтүүдийг Хүснэгт~\ref{tab:reports}-д, загварыг Зураг~\ref{fig:rep_user}--\ref{fig:rep_pay}-д үзүүлэв. Зурган дээрх тоонууд нь загварыг харуулах жишээ өгөгдөл юм.
+
+{\small
+\begin{longtable}{|p{3.4cm}|p{2.6cm}|p{6.2cm}|p{3.2cm}|}
+    \caption{Тайлан, статистик үзүүлэлтүүд}\label{tab:reports}\\
+    \hline
+    \bfseries Тайлан & \bfseries Хэрэглэгч & \bfseries Үзүүлэлтүүд & \bfseries Өгөгдлийн эх үүсвэр \\ \hline
+    \endfirsthead
+    \hline
+    \bfseries Тайлан & \bfseries Хэрэглэгч & \bfseries Үзүүлэлтүүд & \bfseries Өгөгдлийн эх үүсвэр \\ \hline
+    \endhead
+    Долоо хоногийн явцын тайлан & Суралцагч & Нийт XP, өдөр бүрийн XP ба зорилт, амжилтын дараалал, дууссан хичээл, зөв хариултын хувь, дасгалын төрлөөрх хуваарилалт, курсын явц, давтах шаардлагатай үг, лигийн байр & Progress, Answer, Streak, LeagueParticipant \\ \hline
+    Хяналтын самбар & Администратор & Өдрийн ба 7 хоногийн идэвхтэй хэрэглэгч, шинэ бүртгэл, эрх эзэмшигчид, хадгалалтын хувь, курсын хуваарилалт, цагийн ачаалал, API хариу өгөх хугацаа, алдааны хувь, сүүлийн нөөцлөлт & User, UserCourse, Progress, SystemLog, Backup \\ \hline
+    Орлого, төлбөрийн тайлан & Удирдлага, администратор & Сарын орлого, төлбөрийн хэлбэрээрх орлого, амжилттай гүйлгээний тоо ба хувь, багц тус бүрийн борлуулалт, цуцлагдсан эрх & Payment, Subscription, Plan \\ \hline
+\end{longtable}
+}
+
+Долоо хоногийн тайланг ням гарагийн орой автоматаар үүсгэж апп мэдэгдлээр, хяналтын самбарыг админы вэб хуудсанд бодит хугацаанд, орлогын тайланг сар бүрийн эхний өдөр гаргана. Тайланг PDF болон CSV хэлбэрээр татах боломжтой.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{figures/report/report_user_weekly.png}
+    \caption{Суралцагчийн долоо хоногийн явцын тайлангийн загвар}
+    \label{fig:rep_user}
+\end{figure}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{figures/report/report_admin_dashboard.png}
+    \caption{Админы хяналтын самбарын загвар}
+    \label{fig:rep_admin}
+\end{figure}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{figures/report/report_payment.png}
+    \caption{Орлого, төлбөрийн сарын тайлангийн загвар}
+    \label{fig:rep_pay}
+\end{figure}
+
+%===============================================================================
+\section{Бүлгийн дүгнэлт}
+Энэ бүлэгт 31 хүснэгт бүхий өгөгдлийн ерөнхий схемийг тодорхойлж, шинжилгээний классуудыг Flutter болон NestJS-ийн давхаргат бүтцэд буулгасан зохиомжийн класс диаграм гаргав. Зохиомжийн шатанд төлбөрийн гарц болон мэдэгдлийн сувгийг хийсвэр интерфейсээр, дасгалын төрлүүдийг удамшлаар зохиомжилсноор системийг өргөтгөхөд хялбар болов. Нэвтрэх, хариу шалгах, төлбөр төлөх гурван гол урсгалыг зохиомжийн дарааллын диаграмаар нарийвчилж, аюулгүй байдал (JWT, bcrypt, хүсэлтийн хязгаарлалт) болон өгөгдлийн бүрэн бүтэн байдлыг (гүйлгээ) хангах шийдлийг тусгав. Эрх, төлбөр, хичээл, амжилтын дараалал, хэрэглэгчийн бүртгэл гэсэн таван объектын төлөвийн диаграм, 27 дэлгэцийн зохиомж болон гурван төрлийн тайлангийн загварыг боловсруулав.

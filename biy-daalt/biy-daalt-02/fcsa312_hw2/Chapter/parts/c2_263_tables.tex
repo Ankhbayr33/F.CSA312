@@ -1,0 +1,175 @@
+\subsubsection*{Entity классууд}
+Өгөгдлийн ерөнхий схемийн хүснэгт бүрээс нэг Entity класс гаргав (Хүснэгт~\ref{tab:rup_entity}). Entity класс нь зөвхөн байгуулагч болон атрибут бүрийн get, set аргатай тул $n$ атрибуттай класс $2n+1$ аргатай болно.
+
+{\small
+\begin{longtable}{|r|p{3.6cm}|p{9.2cm}|c|}
+    \caption{Entity классууд (байгуулагч ба атрибут бүрийн get, set арга)}\label{tab:rup_entity}\\
+    \hline
+    \bfseries № & \bfseries Entity класс & \bfseries Атрибутууд & \bfseries Арга \\ \hline
+    \endfirsthead
+    \hline
+    \bfseries № & \bfseries Entity класс & \bfseries Атрибутууд & \bfseries Арга \\ \hline
+    \endhead
+    1 & UserData & userId, email, passwordHash, status, planType, totalXP & 13 \\ \hline
+    2 & AdminData & adminId, email, passwordHash, adminLevel & 9 \\ \hline
+    3 & ProfileData & userId, name, photo, bio & 9 \\ \hline
+    4 & ExternalAccountData & id, userId, provider, externalId, accessToken & 11 \\ \hline
+    5 & LearningGoalData & userId, goal, dailyXPTarget, dailyMinutes & 9 \\ \hline
+    6 & StreakData & userId, currentDays, longestDays, lastActiveDate, freezeCount & 11 \\ \hline
+    7 & CourseData & courseId, language, level & 7 \\ \hline
+    8 & UserCourseData & userId, courseId, isActive, startLevel & 9 \\ \hline
+    9 & LessonData & lessonId, courseId, title, order, isLocked & 11 \\ \hline
+    10 & ExerciseData & exerciseId, lessonId, type, question, correctAnswer, explanation & 13 \\ \hline
+    11 & AnswerData & answerId, userId, exerciseId, value, isCorrect, submittedAt & 13 \\ \hline
+    12 & ProgressData & progressId, userId, lessonId, xp, score, completion, lastStudied, syncStatus & 17 \\ \hline
+    13 & RepeatAttemptData & attemptId, progressId, attemptDate, score, correctCount & 11 \\ \hline
+    14 & OfflineLessonData & id, userId, lessonId, downloadedAt, content, syncStatus & 13 \\ \hline
+    15 & PlacementTestData & testId, userId, courseId, score, resultLevel, takenAt & 13 \\ \hline
+    16 & LeagueData & leagueId, tier, startDate, endDate & 9 \\ \hline
+    17 & LeagueParticipantData & leagueId, userId, weeklyXP, rank & 9 \\ \hline
+    18 & RewardData & rewardId, userId, leagueId, name, type, earnedAt & 13 \\ \hline
+    19 & PlanData & planId, name, price, duration, benefits & 11 \\ \hline
+    20 & SubscriptionData & subId, userId, planId, startDate, endDate, status & 13 \\ \hline
+    21 & PaymentData & transactionId, userId, planId, amount, method, status, paidAt & 15 \\ \hline
+    22 & NotificationData & notifId, userId, type, content, sentAt, isRead & 13 \\ \hline
+    23 & NotificationSettingData & id, userId, type, time, channel & 11 \\ \hline
+    24 & VerificationCodeData & id, userId, code, expiresAt, channel & 11 \\ \hline
+    25 & SupportRequestData & requestId, userId, description, contactInfo, status, createdAt & 13 \\ \hline
+    26 & FAQData & faqId, topic, question, answer & 9 \\ \hline
+    27 & SpeechResultData & resultId, userId, exerciseId, recognizedText, confidence, score, createdAt & 15 \\ \hline
+    28 & AICallData & callId, userId, topic, startedAt, duration, evaluation & 13 \\ \hline
+    29 & SystemSettingData & key, value, updatedAt, adminId & 9 \\ \hline
+    30 & SystemLogData & logId, type, severity, message, createdAt & 11 \\ \hline
+    31 & BackupData & backupId, adminId, createdAt, size, status & 11 \\ \hline
+\end{longtable}
+}
+
+\subsubsection*{Хүрээ (Boundary) классууд}
+Прототипийн дэлгэц бүрээс нэг хэрэглэгчийн интерфейс класс (…Form) гаргаж, дэлгэц дээрх товч, сонголт бүрийг аргаар илэрхийлэв (Хүснэгт~\ref{tab:rup_ui}). Гадаад систем болон гар утасны төхөөрөмжтэй харилцах хэсгийг …Interface нэртэй классаар тодорхойлов (Хүснэгт~\ref{tab:rup_if}).
+
+{\footnotesize
+\begin{longtable}{|r|p{3.4cm}|p{8.2cm}|p{3.0cm}|}
+    \caption{Хэрэглэгчийн интерфейсийн (Form) классууд}\label{tab:rup_ui}\\
+    \hline
+    \bfseries № & \bfseries Boundary класс & \bfseries Аргууд & \bfseries Дууддаг Control \\ \hline
+    \endfirsthead
+    \hline
+    \bfseries № & \bfseries Boundary класс & \bfseries Аргууд & \bfseries Дууддаг Control \\ \hline
+    \endhead
+    1 & LoginForm & btn\_loginClick(), btn\_googleLoginClick(), btn\_facebookLoginClick(), btn\_appleLoginClick(), lnk\_forgotPasswordClick(), lnk\_registerClick() & User, ExternalAccount \\ \hline
+    2 & ProfileImportForm & btn\_confirmClick(), btn\_cancelClick() & ExternalAccount, Profile \\ \hline
+    3 & VerifyCodeForm & txt\_codeInput(), btn\_verifyClick(), lnk\_resendCodeClick() & VerificationCode \\ \hline
+    4 & HomeForm & btn\_lessonClick(), btn\_offlineLessonsClick(), btn\_notificationClick(), btn\_courseSwitchClick(), btn\_streakClick() & Lesson, Course, Notification, Streak, OfflineLesson \\ \hline
+    5 & CourseSelectForm & btn\_selectCourseClick(), btn\_addCourseClick(), btn\_startBeginnerClick(), btn\_placementTestClick() & Course, PlacementTest \\ \hline
+    6 & PlacementTestForm & btn\_selectAnswerClick(), btn\_nextQuestionClick(), btn\_closeClick() & PlacementTest \\ \hline
+    7 & PlacementResultForm & btn\_confirmResultClick(), btn\_startBeginnerClick() & PlacementTest, Course \\ \hline
+    8 & GoalForm & btn\_selectReasonClick(), btn\_selectDailyGoalClick(), btn\_saveClick() & LearningGoal \\ \hline
+    9 & LessonForm & btn\_playAudioClick(), btn\_selectAnswerClick(), btn\_checkClick(), btn\_closeClick() & Lesson, Exercise, Answer \\ \hline
+    10 & SpeakingForm & btn\_micClick(), btn\_checkClick(), btn\_cantSpeakNowClick() & Exercise, SpeechRecognition \\ \hline
+    11 & LessonDoneForm & btn\_continueClick(), btn\_startVideoCallClick() & Progress, AICall \\ \hline
+    12 & VideoCallForm & btn\_micClick(), btn\_restartClick(), btn\_endCallClick() & AICall \\ \hline
+    13 & ReviewForm & btn\_fixMistakesClick(), btn\_repeatLessonClick() & RepeatAttempt, Lesson \\ \hline
+    14 & OfflineForm & btn\_startOfflineLessonClick(), lnk\_upgradeClick() & OfflineLesson, Plan \\ \hline
+    15 & StreakForm & btn\_activateFreezeClick() & Streak \\ \hline
+    16 & LeagueForm & btn\_joinLeagueClick() & League \\ \hline
+    17 & PlansForm & tab\_monthlyClick(), tab\_yearlyClick(), btn\_selectPlanClick(), btn\_continueClick() & Plan \\ \hline
+    18 & PaymentForm & rdo\_paymentMethodClick(), btn\_confirmPaymentClick() & Payment \\ \hline
+    19 & PaymentStatusForm & lnk\_recheckClick(), btn\_homeClick() & Payment \\ \hline
+    20 & ProfileForm & btn\_editPhotoClick(), btn\_saveClick(), btn\_settingsClick(), lnk\_helpClick(), lnk\_paymentHistoryClick(), lnk\_logoutClick() & Profile, User \\ \hline
+    21 & NotificationsForm & btn\_notificationClick(), lnk\_settingsClick() & Notification \\ \hline
+    22 & NotifSettingsForm & btn\_toggleChannelClick(), btn\_saveClick(), lnk\_backClick() & NotificationSetting \\ \hline
+    23 & HelpForm & txt\_searchInput(), btn\_faqClick(), btn\_sendRequestClick() & FAQ, SupportRequest \\ \hline
+    24 & AdminUsersForm & txt\_searchInput(), cmb\_roleFilterChange(), btn\_selectUserClick(), btn\_saveClick(), btn\_deactivateClick() & Admin \\ \hline
+    25 & AdminSettingsForm & tab\_securityClick(), tab\_emailClick(), tab\_generalClick(), btn\_saveClick() & SystemSetting \\ \hline
+    26 & AdminMonitorForm & btn\_levelFilterClick(), cmb\_moduleChange() & SystemLog \\ \hline
+    27 & AdminBackupForm & cmb\_backupTypeChange(), cmb\_locationChange(), btn\_backupNowClick(), btn\_restoreClick() & Backup \\ \hline
+\end{longtable}
+}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{figures/analysis/rup_forms.png}
+    \caption{Хэрэглэгчийн интерфейсийн (Form) классууд}
+    \label{fig:rup_forms}
+\end{figure}
+
+{\footnotesize
+\begin{longtable}{|p{4.2cm}|p{2.2cm}|p{6.0cm}|p{3.0cm}|}
+    \caption{Системийн болон төхөөрөмжийн интерфейс классууд}\label{tab:rup_if}\\
+    \hline
+    \bfseries Boundary класс & \bfseries Төрөл & \bfseries Аргууд & \bfseries Дууддаг Control \\ \hline
+    \endfirsthead
+    \hline
+    \bfseries Boundary класс & \bfseries Төрөл & \bfseries Аргууд & \bfseries Дууддаг Control \\ \hline
+    \endhead
+    OAuthProviderInterface & Гадаад систем & redirectToLogin(provider) : void\newline receiveToken() : string\newline verifyToken(token) : bool\newline getProfile(token) : string & ExternalAccount \\ \hline
+    PaymentGatewayInterface & Гадаад систем & createInvoice(amount, method) : string\newline checkStatus(transactionId) : string\newline receiveCallback() : void & Payment \\ \hline
+    EmailServiceInterface & Гадаад систем & sendEmail(to, subject, body) : bool & VerificationCode, Notification \\ \hline
+    PushNotificationInterface & Гадаад систем & sendPush(userId, content) : bool & Notification \\ \hline
+    SpeechRecognitionInterface & Гадаад систем & recognize(audio) : string\newline getConfidence() : float & SpeechRecognition \\ \hline
+    AIConversationInterface & Гадаад систем & startSession(topic) : void\newline sendMessage(text) : string\newline evaluate() : string & AICall \\ \hline
+    SyncServerInterface & Гадаад систем & uploadProgress() : bool\newline downloadLesson(lessonId) : blob & Progress, OfflineLesson \\ \hline
+    MicrophoneInterface & Төхөөрөмж & startRecording() : void\newline stopRecording() : audio & SpeechRecognition, AICall \\ \hline
+    SpeakerInterface & Төхөөрөмж & playAudio(file) : void & Exercise, AICall \\ \hline
+    LocalStorageInterface & Төхөөрөмж & save(data) : void\newline load(id) : blob\newline delete(id) : void & OfflineLesson, Progress \\ \hline
+    NetworkStatusInterface & Төхөөрөмж & isOnline() : bool & OfflineLesson, Progress \\ \hline
+\end{longtable}
+}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{figures/analysis/rup_interfaces.png}
+    \caption{Системийн ба төхөөрөмжийн интерфейс классууд}
+    \label{fig:rup_interfaces}
+\end{figure}
+
+\subsubsection*{Удирдлагын (Control) классууд}
+Нэр, үйл үг болон CRC шинжилгээгээр тодорсон классуудын үйлдлүүдийг Control класс болгов. Control классын атрибут нь харгалзах Entity классын төрлийг заана (Хүснэгт~\ref{tab:rup_control}).
+
+{\footnotesize
+\begin{longtable}{|r|p{3.0cm}|p{4.4cm}|p{7.4cm}|}
+    \caption{Удирдлагын (Control) классууд}\label{tab:rup_control}\\
+    \hline
+    \bfseries № & \bfseries Control класс & \bfseries Атрибут & \bfseries Аргууд \\ \hline
+    \endfirsthead
+    \hline
+    \bfseries № & \bfseries Control класс & \bfseries Атрибут & \bfseries Аргууд \\ \hline
+    \endhead
+    1 & User & user : UserData & login(email, password) : bool\newline logout() : void\newline register() : void\newline recoverPassword() : void\newline upgradePlan() : void\newline selectCourse() : void\newline changeCourse() : void \\ \hline
+    2 & Admin & admin : AdminData & login(email, password) : bool\newline changeUserRole() : void\newline suspendUser() : void\newline searchUser(keyword) : UserData[] \\ \hline
+    3 & Profile & profile : ProfileData & editProfile() : void\newline validateProfile() : bool\newline saveProfile() : void \\ \hline
+    4 & ExternalAccount & account : ExternalAccountData & verifyToken() : bool\newline importProfile() : ProfileData \\ \hline
+    5 & LearningGoal & goal : LearningGoalData & setGoal() : void\newline validateGoal() : bool \\ \hline
+    6 & Streak & streak : StreakData & updateStreak() : void\newline saveStreak() : void\newline freezeStreak() : void\newline breakStreak() : void \\ \hline
+    7 & Course & course : CourseData, enrollment : UserCourseData[] & showCourseList() : CourseData[]\newline activateCourse() : void\newline enrollCourse() : void \\ \hline
+    8 & PlacementTest & test : PlacementTestData & startTest() : void\newline evaluateTest() : int\newline setLevel() : string \\ \hline
+    9 & Lesson & lesson : LessonData & startLesson() : void\newline loadContent() : ExerciseData[]\newline repeatLesson() : void\newline finishLesson() : void \\ \hline
+    10 & Exercise & exercise : ExerciseData & showExercise() : void\newline checkAnswer(answer) : bool \\ \hline
+    11 & Answer & answer : AnswerData & submitAnswer() : void\newline compareAnswer() : bool \\ \hline
+    12 & Progress & progress : ProgressData & updateProgress() : void\newline saveProgress() : void\newline syncProgress() : void \\ \hline
+    13 & RepeatAttempt & attempt : RepeatAttemptData & recordAttempt() : void \\ \hline
+    14 & OfflineLesson & offline : OfflineLessonData & downloadLesson() : void\newline openLesson() : void\newline saveResult() : void\newline syncResult() : void \\ \hline
+    15 & League & league : LeagueData, participants : LeagueParticipantData[] & joinLeague() : void\newline rankParticipants() : void\newline finishLeague() : void\newline promote() : void\newline demote() : void \\ \hline
+    16 & Reward & reward : RewardData & giveReward() : void\newline showReward() : void \\ \hline
+    17 & Plan & plan : PlanData & showPlans() : PlanData[] \\ \hline
+    18 & Subscription & subscription : SubscriptionData & activate() : void\newline extend() : void \\ \hline
+    19 & Payment & payment : PaymentData & pay() : void\newline confirmPayment() : bool\newline saveTransaction() : void\newline recheckStatus() : string \\ \hline
+    20 & Notification & notification : NotificationData & createNotification() : void\newline sendNotification() : void\newline markAsRead() : void \\ \hline
+    21 & NotificationSetting & setting : NotificationSettingData & configure() : void\newline saveSetting() : void \\ \hline
+    22 & VerificationCode & code : VerificationCodeData & generateCode() : string\newline sendCode() : void\newline verifyCode(code) : bool \\ \hline
+    23 & SupportRequest & request : SupportRequestData & sendRequest() : void\newline registerRequest() : void\newline replyRequest() : void \\ \hline
+    24 & FAQ & faq : FAQData & searchFAQ(keyword) : FAQData[]\newline showFAQ() : void \\ \hline
+    25 & SpeechRecognition & result : SpeechResultData & recognizeSpeech() : string\newline returnResult() : SpeechResultData \\ \hline
+    26 & AICall & call : AICallData & startCall() : void\newline suggestTopic() : string\newline endCall() : void \\ \hline
+    27 & SystemSetting & setting : SystemSettingData & changeSetting() : void\newline saveSetting() : void \\ \hline
+    28 & SystemLog & log : SystemLogData & writeLog() : void\newline filterLog(level, module) : SystemLogData[] \\ \hline
+    29 & Backup & backup : BackupData & backupData() : void\newline restoreData() : void\newline checkBackup() : bool \\ \hline
+\end{longtable}
+}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{figures/analysis/rup_controls.png}
+    \caption{Удирдлагын (Control) классууд}
+    \label{fig:rup_controls}
+\end{figure}
